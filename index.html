@@ -1,0 +1,2372 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>Codex Toolchain Studio — Spec, Plan, Patch</title>
+  <style>
+    :root{
+      --bg:#0a0e17;
+      --panel:rgba(255,255,255,.06);
+      --panel2:rgba(255,255,255,.09);
+      --stroke:rgba(255,255,255,.10);
+      --text:rgba(255,255,255,.92);
+      --muted:rgba(255,255,255,.65);
+      --faint:rgba(255,255,255,.45);
+      --accent:#7c5cff;
+      --accent2:#00d4ff;
+      --good:#20e3b2;
+      --warn:#ffb020;
+      --bad:#ff4d6d;
+      --shadow: 0 18px 60px rgba(0,0,0,.55);
+      --radius:18px;
+      --radius2:26px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      background:
+        radial-gradient(900px 500px at 15% 10%, rgba(124,92,255,.25), transparent 60%),
+        radial-gradient(800px 420px at 85% 20%, rgba(0,212,255,.18), transparent 60%),
+        radial-gradient(700px 540px at 45% 110%, rgba(32,227,178,.14), transparent 55%),
+        linear-gradient(180deg, #070a12 0%, var(--bg) 40%, #060913 100%);
+      color:var(--text);
+      overflow-x:hidden;
+    }
+
+    a{color:inherit}
+
+    .wrap{max-width:1200px;margin:0 auto;padding:26px 18px 64px}
+
+    header{
+      display:flex;align-items:center;justify-content:space-between;gap:16px;
+      margin-bottom:18px;
+    }
+
+    .brand{
+      display:flex;align-items:center;gap:14px;
+      min-width:260px;
+    }
+
+    .logo{
+      width:42px;height:42px;border-radius:14px;
+      background: linear-gradient(135deg, rgba(124,92,255,.95), rgba(0,212,255,.85));
+      box-shadow:0 10px 30px rgba(124,92,255,.25);
+      position:relative;overflow:hidden;
+    }
+    .logo:before{
+      content:"";
+      position:absolute;inset:-20px;
+      background: conic-gradient(from 180deg, rgba(255,255,255,.0), rgba(255,255,255,.35), rgba(255,255,255,.0));
+      transform:rotate(20deg);
+      animation: shimmer 4.8s linear infinite;
+      opacity:.55;
+    }
+    @keyframes shimmer{0%{transform:translateX(-18px) rotate(15deg)}100%{transform:translateX(18px) rotate(15deg)}}
+
+    .brand h1{font-size:15px;letter-spacing:.2px;margin:0}
+    .brand p{margin:0;color:var(--muted);font-size:12px}
+
+    .top-actions{
+      display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;
+    }
+
+    .chip{
+      display:flex;align-items:center;gap:10px;
+      padding:10px 12px;
+      background:var(--panel);
+      border:1px solid var(--stroke);
+      border-radius:999px;
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+    }
+
+    .chip .dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 6px rgba(32,227,178,.12)}
+    .chip b{font-size:12px}
+    .chip span{font-size:12px;color:var(--muted)}
+
+    .btn{
+      appearance:none;border:1px solid var(--stroke);background:var(--panel);
+      color:var(--text);padding:10px 12px;border-radius:12px;cursor:pointer;
+      transition: transform .12s ease, background .12s ease, border-color .12s ease;
+      display:inline-flex;align-items:center;gap:10px;
+      backdrop-filter: blur(10px);
+    }
+    .btn:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.08)}
+    .btn:active{transform:translateY(0px)}
+    .btn.primary{
+      background: linear-gradient(135deg, rgba(124,92,255,.85), rgba(0,212,255,.70));
+      border-color: rgba(255,255,255,.20);
+      box-shadow:0 20px 60px rgba(124,92,255,.18);
+    }
+    .btn.primary:hover{background: linear-gradient(135deg, rgba(124,92,255,.95), rgba(0,212,255,.80));}
+    .btn.danger{border-color:rgba(255,77,109,.35)}
+    .btn.small{padding:8px 10px;border-radius:10px;font-size:12px}
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:14px;
+    }
+
+    @media (max-width: 980px){
+      header{flex-direction:column;align-items:stretch}
+      .brand{min-width:unset}
+      .grid{grid-template-columns:1fr}
+      .top-actions{justify-content:flex-start}
+    }
+
+    .card{
+      background: radial-gradient(800px 480px at 20% 10%, rgba(124,92,255,.10), transparent 55%),
+                  radial-gradient(650px 520px at 100% 40%, rgba(0,212,255,.08), transparent 60%),
+                  rgba(255,255,255,.05);
+      border:1px solid var(--stroke);
+      border-radius: var(--radius2);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      overflow:hidden;
+    }
+
+    .card .hd{
+      display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+      padding:16px 16px 0;
+    }
+
+    .title{
+      display:flex;flex-direction:column;gap:6px;
+    }
+    .title h2{margin:0;font-size:14px;letter-spacing:.2px}
+    .title p{margin:0;color:var(--muted);font-size:12px;line-height:1.35}
+
+    .card .bd{padding:14px 16px 16px}
+
+    .kpis{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+      margin:10px 0 0;
+    }
+    @media (max-width: 680px){
+      .kpis{grid-template-columns: repeat(2, 1fr)}
+    }
+
+    .kpi{
+      padding:12px;
+      background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: 16px;
+      display:flex;flex-direction:column;gap:6px;
+    }
+    .kpi .label{font-size:11px;color:var(--muted)}
+    .kpi .value{font-size:14px;font-weight:700;letter-spacing:.2px}
+    .kpi .sub{font-size:11px;color:var(--faint)}
+
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+    .split{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:12px;
+    }
+
+    .tabs{
+      display:flex;gap:8px;flex-wrap:wrap;
+    }
+    .tab{
+      padding:10px 12px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.04);
+      cursor:pointer;
+      font-size:12px;
+      color:var(--muted);
+      transition: .12s ease;
+      user-select:none;
+    }
+    .tab.active{
+      color:var(--text);
+      background:linear-gradient(135deg, rgba(124,92,255,.35), rgba(0,212,255,.20));
+      border-color:rgba(255,255,255,.18);
+    }
+
+    textarea, input[type="text"], select{
+      width:100%;
+      background: rgba(0,0,0,.25);
+      border: 1px solid rgba(255,255,255,.12);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 12px 12px;
+      outline:none;
+      font-family: var(--sans);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.03);
+    }
+    textarea{min-height:170px;resize:vertical;line-height:1.35}
+    input[type="range"]{width:100%}
+
+    .mono{font-family:var(--mono)}
+
+    .hint{color:var(--muted);font-size:12px;line-height:1.35}
+
+    .pill{
+      padding:8px 10px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.04);
+      font-size:12px;color:var(--muted);
+      display:inline-flex;align-items:center;gap:8px;
+    }
+
+    .hr{height:1px;background:rgba(255,255,255,.08);margin:14px 0}
+
+    .two{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+      align-items:start;
+    }
+    @media (max-width: 860px){
+      .two{grid-template-columns:1fr}
+    }
+
+    .panel{
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: 18px;
+      padding:12px;
+    }
+
+    .panel h3{margin:0 0 8px;font-size:12px;color:var(--muted);letter-spacing:.2px}
+
+    .table{
+      width:100%;border-collapse:separate;border-spacing:0 8px;
+      font-size:12px;
+    }
+    .table th{
+      text-align:left;color:var(--muted);font-weight:600;font-size:11px;
+      padding:0 10px;
+    }
+    .table td{
+      padding:10px;
+      background:rgba(255,255,255,.05);
+      border-top:1px solid rgba(255,255,255,.08);
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    .table td:first-child{border-left:1px solid rgba(255,255,255,.08);border-top-left-radius:14px;border-bottom-left-radius:14px}
+    .table td:last-child{border-right:1px solid rgba(255,255,255,.08);border-top-right-radius:14px;border-bottom-right-radius:14px}
+
+    .badge{font-size:11px;padding:6px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25);display:inline-flex;gap:6px;align-items:center}
+    .badge.good{border-color:rgba(32,227,178,.35);background:rgba(32,227,178,.08)}
+    .badge.warn{border-color:rgba(255,176,32,.35);background:rgba(255,176,32,.08)}
+    .badge.bad{border-color:rgba(255,77,109,.35);background:rgba(255,77,109,.08)}
+
+    .spark{
+      height:46px;border-radius:16px;
+      background:linear-gradient(135deg, rgba(124,92,255,.22), rgba(0,212,255,.14));
+      border:1px solid rgba(255,255,255,.10);
+      position:relative;overflow:hidden;
+    }
+    .spark canvas{width:100%;height:100%}
+
+    .log{
+      font-family:var(--mono);
+      font-size:12px;
+      line-height:1.35;
+      background:rgba(0,0,0,.35);
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:16px;
+      padding:12px;
+      max-height:270px;
+      overflow:auto;
+      white-space:pre-wrap;
+    }
+
+    .kbd{font-family:var(--mono);font-size:11px;padding:2px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25);color:var(--muted)}
+
+    .footer{
+      margin-top:16px;
+      color:var(--muted);
+      font-size:12px;
+      display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    }
+
+    .mini{
+      font-size:11px;color:var(--faint);line-height:1.45
+    }
+
+    .toastWrap{
+      position:fixed;right:14px;bottom:14px;z-index:9999;
+      display:flex;flex-direction:column;gap:10px;
+      max-width: 360px;
+    }
+    .toast{
+      background:rgba(18,22,36,.72);
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:16px;
+      padding:10px 12px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      animation: pop .14s ease;
+    }
+    @keyframes pop{from{transform:translateY(6px);opacity:.0}to{transform:translateY(0);opacity:1}}
+    .toast b{font-size:12px}
+    .toast p{margin:6px 0 0;font-size:12px;color:var(--muted);line-height:1.35}
+
+    .modalOverlay{
+      position:fixed;inset:0;z-index:9998;
+      background:rgba(0,0,0,.55);
+      display:none;align-items:center;justify-content:center;
+      padding:18px;
+    }
+    .modalOverlay.show{display:flex}
+    .modal{
+      width:min(960px, 100%);
+      border-radius: 22px;
+      background:rgba(18,22,36,.88);
+      border:1px solid rgba(255,255,255,.14);
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .modal .mh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 14px;border-bottom:1px solid rgba(255,255,255,.10)}
+    .modal .mh h3{margin:0;font-size:13px}
+    .modal .mb{padding:14px}
+
+    .kv{
+      display:grid;grid-template-columns: 140px 1fr;gap:10px;
+      font-size:12px;
+    }
+    @media (max-width: 640px){
+      .kv{grid-template-columns: 1fr}
+    }
+    .kv .k{color:var(--muted)}
+    .kv .v{color:var(--text)}
+
+    .muted{color:var(--muted)}
+
+    .legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .legend .litem{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+    .legend .sw{width:10px;height:10px;border-radius:3px}
+
+    .statusbar{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:12px;
+      padding:10px 12px;
+      border-radius:16px;
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.08);
+    }
+
+    .statusbar .left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .statusbar .right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+
+    .tinyToggle{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+    .tinyToggle input{accent-color: var(--accent2)}
+
+    .divider{height:1px;background:rgba(255,255,255,.08);margin:10px 0}
+
+    .kbdHelp{display:flex;gap:10px;flex-wrap:wrap}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Codex Toolchain Studio</h1>
+          <p>Turn a spec into a plan into a patch. Inspired by Astral joining OpenAI's Codex team.</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="chip" title="Local-only demo">
+          <div class="dot"></div>
+          <div>
+            <b>Local-only</b>
+            <span>No network calls</span>
+          </div>
+        </div>
+        <button class="btn" id="btnAbout" title="What is this?">About</button>
+        <button class="btn" id="btnHotkeys" title="Keyboard shortcuts">Hotkeys</button>
+        <button class="btn primary" id="btnRun" title="Run pipeline (Ctrl/⌘ + Enter)">Run pipeline</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card" id="cardStudio">
+        <div class="hd">
+          <div class="title">
+            <h2>Studio</h2>
+            <p>Write a product spec. The studio will synthesize tasks, generate a minimal patch plan, and simulate an agent applying changes to a tiny in-browser repo.</p>
+          </div>
+          <div class="tabs" id="tabs">
+            <div class="tab active" data-tab="spec">Spec</div>
+            <div class="tab" data-tab="plan">Plan</div>
+            <div class="tab" data-tab="patch">Patch</div>
+            <div class="tab" data-tab="repo">Repo</div>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="statusbar">
+            <div class="left">
+              <span class="badge good" id="badgeStage">Stage: Spec</span>
+              <span class="pill" id="pillQuality">Quality: 0%</span>
+              <span class="pill" id="pillRisk">Risk: 0%</span>
+              <span class="pill" id="pillTokens">Tokens: 0</span>
+            </div>
+            <div class="right">
+              <label class="tinyToggle" title="When on, the simulator will add extra guardrails">
+                <input type="checkbox" id="tglSafety" checked /> Safety rails
+              </label>
+              <label class="tinyToggle" title="When on, the planner will split tasks into smaller steps">
+                <input type="checkbox" id="tglGranular" checked /> Granular plan
+              </label>
+              <label class="tinyToggle" title="When on, uses deterministic seeds">
+                <input type="checkbox" id="tglDeterministic" checked /> Deterministic
+              </label>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="split" id="viewSpec">
+            <div class="two">
+              <div class="panel">
+                <h3>Spec input</h3>
+                <textarea id="specInput" spellcheck="false" placeholder="Describe what you want Codex to build. Be explicit about constraints, UI, edge cases, and acceptance criteria."></textarea>
+                <div class="row" style="margin-top:10px;justify-content:space-between">
+                  <div class="row">
+                    <button class="btn small" id="btnSeed">Load example</button>
+                    <button class="btn small" id="btnTighten">Auto-tighten spec</button>
+                    <button class="btn small" id="btnChecklist">Generate acceptance checklist</button>
+                  </div>
+                  <div class="row">
+                    <span class="kbd">Ctrl</span><span class="kbd">Enter</span>
+                    <span class="mini">to run</span>
+                  </div>
+                </div>
+              </div>
+              <div class="panel">
+                <h3>Spec analysis</h3>
+                <div class="spark"><canvas id="sparkSpec"></canvas></div>
+                <div class="kpis">
+                  <div class="kpi"><div class="label">Clarity</div><div class="value" id="kpiClarity">0</div><div class="sub" id="kpiClaritySub">Add constraints</div></div>
+                  <div class="kpi"><div class="label">Testability</div><div class="value" id="kpiTest">0</div><div class="sub" id="kpiTestSub">Add acceptance criteria</div></div>
+                  <div class="kpi"><div class="label">Scope</div><div class="value" id="kpiScope">0</div><div class="sub" id="kpiScopeSub">Right-size deliverable</div></div>
+                  <div class="kpi"><div class="label">Ambiguity</div><div class="value" id="kpiAmb">0</div><div class="sub" id="kpiAmbSub">Remove vague words</div></div>
+                </div>
+                <div class="hr"></div>
+                <div class="hint" id="specHints">Write a spec to begin. This app simulates how a coding agent might transform it into a plan and a patch.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="split" id="viewPlan" style="display:none">
+            <div class="two">
+              <div class="panel">
+                <h3>Planner controls</h3>
+                <div class="row">
+                  <div style="flex:1">
+                    <div class="hint">Strictness (more strict → more checks and smaller steps)</div>
+                    <input id="rngStrict" type="range" min="0" max="100" value="65" />
+                  </div>
+                  <div style="width:180px">
+                    <div class="hint">Assignee</div>
+                    <select id="selAssignee">
+                      <option value="codex">Codex agent</option>
+                      <option value="reviewer">Reviewer agent</option>
+                      <option value="dev">Human dev</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="hr"></div>
+                <div class="row">
+                  <button class="btn" id="btnPlan">Generate plan</button>
+                  <button class="btn" id="btnOptimize">Optimize plan</button>
+                  <button class="btn" id="btnExport">Export snapshot</button>
+                  <button class="btn" id="btnImport">Import snapshot</button>
+                  <input type="file" id="fileImport" accept="application/json" style="display:none" />
+                </div>
+                <div class="mini" style="margin-top:10px">
+                  Plan generation is heuristic and local-only. It is designed to feel like an AI coding workflow.
+                </div>
+              </div>
+              <div class="panel">
+                <h3>Acceptance checklist</h3>
+                <div class="hint">Use this as the definition of done. You can generate it from the spec.</div>
+                <textarea id="checklist" spellcheck="false" placeholder="Checklist will appear here..."></textarea>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h3>Task plan</h3>
+              <table class="table" id="planTable">
+                <thead>
+                  <tr>
+                    <th style="width:56px">#</th>
+                    <th>Task</th>
+                    <th style="width:130px">Type</th>
+                    <th style="width:130px">Risk</th>
+                    <th style="width:120px">Estimate</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <div class="hint" id="planHint">Generate a plan to continue.</div>
+            </div>
+          </div>
+
+          <div class="split" id="viewPatch" style="display:none">
+            <div class="two">
+              <div class="panel">
+                <h3>Patch composer</h3>
+                <div class="hint">Simulates what a coding model might propose as a set of file edits. Then you can "apply" it to the in-browser repo and see results.</div>
+                <div class="row">
+                  <button class="btn" id="btnCompose">Compose patch</button>
+                  <button class="btn" id="btnApply">Apply patch</button>
+                  <button class="btn danger" id="btnResetRepo">Reset repo</button>
+                </div>
+                <div class="hr"></div>
+                <textarea id="patchText" spellcheck="false" class="mono" placeholder="Patch will be generated here... (local format)"></textarea>
+                <div class="mini" style="margin-top:10px">
+                  Patch format: a sequence of operations like <span class="kbd">WRITE path</span>, <span class="kbd">REPLACE path</span> with markers.
+                </div>
+              </div>
+              <div class="panel">
+                <h3>Agent run log</h3>
+                <div class="spark"><canvas id="sparkRun"></canvas></div>
+                <div class="legend">
+                  <div class="litem"><span class="sw" style="background:rgba(124,92,255,.7)"></span> quality</div>
+                  <div class="litem"><span class="sw" style="background:rgba(0,212,255,.7)"></span> progress</div>
+                  <div class="litem"><span class="sw" style="background:rgba(32,227,178,.7)"></span> tests</div>
+                </div>
+                <div class="hr"></div>
+                <div class="log" id="runLog"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="split" id="viewRepo" style="display:none">
+            <div class="two">
+              <div class="panel">
+                <h3>Repo browser</h3>
+                <div class="row">
+                  <select id="selFile"></select>
+                  <button class="btn" id="btnNewFile">New file</button>
+                  <button class="btn" id="btnDeleteFile">Delete</button>
+                  <button class="btn" id="btnDownload">Download zip</button>
+                </div>
+                <div class="hr"></div>
+                <textarea id="fileEditor" class="mono" spellcheck="false" placeholder="Select a file..."></textarea>
+                <div class="row" style="margin-top:10px;justify-content:space-between">
+                  <div class="row">
+                    <button class="btn" id="btnSaveFile">Save</button>
+                    <button class="btn" id="btnRunTests">Run tests</button>
+                    <button class="btn" id="btnLint">Lint</button>
+                  </div>
+                  <div class="pill" id="pillRepo">Repo: 0 files</div>
+                </div>
+              </div>
+              <div class="panel">
+                <h3>Repo checks</h3>
+                <div class="hint">A tiny set of deterministic checks that simulate CI: structure, naming, and simple unit expectations.</div>
+                <table class="table" id="checksTable">
+                  <thead>
+                    <tr>
+                      <th>Check</th>
+                      <th style="width:120px">Status</th>
+                      <th style="width:120px">Cost</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+                <div class="hint" id="checksHint">Apply a patch or edit files to see checks.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="footer">
+            <div>
+              <div class="mini"><b>Trend:</b> Astral to join OpenAI (Codex). <span class="muted">This app is a local simulation inspired by modern AI coding workflows.</span></div>
+              <div class="mini"><b>Tip:</b> Start with a tight spec, then iterate: plan → patch → checks.</div>
+            </div>
+            <div class="kbdHelp">
+              <span class="kbd">Ctrl/⌘</span> <span class="kbd">Enter</span> <span class="muted">run</span>
+              <span class="kbd">Ctrl/⌘</span> <span class="kbd">K</span> <span class="muted">hotkeys</span>
+              <span class="kbd">Esc</span> <span class="muted">close modal</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card" id="cardInsights">
+        <div class="hd">
+          <div class="title">
+            <h2>Signals</h2>
+            <p>Live heuristics: how a spec changes the plan, how risk accumulates, and how guardrails reduce failure rates.</p>
+          </div>
+          <button class="btn small" id="btnResetAll">Reset</button>
+        </div>
+        <div class="bd">
+          <div class="panel">
+            <h3>Pipeline simulator</h3>
+            <div class="hint">Move sliders to model different agent behaviors. Then run to see outcomes.</div>
+            <div class="hr"></div>
+
+            <div class="row" style="align-items:flex-start">
+              <div style="flex:1">
+                <div class="hint">Model confidence</div>
+                <input id="rngConf" type="range" min="0" max="100" value="62" />
+              </div>
+              <div style="flex:1">
+                <div class="hint">Context budget</div>
+                <input id="rngCtx" type="range" min="0" max="100" value="55" />
+              </div>
+            </div>
+
+            <div class="row" style="align-items:flex-start">
+              <div style="flex:1">
+                <div class="hint">Refactor appetite</div>
+                <input id="rngRef" type="range" min="0" max="100" value="38" />
+              </div>
+              <div style="flex:1">
+                <div class="hint">Test discipline</div>
+                <input id="rngTestDisc" type="range" min="0" max="100" value="58" />
+              </div>
+            </div>
+
+            <div class="hr"></div>
+
+            <div class="kpis">
+              <div class="kpi"><div class="label">Predicted pass</div><div class="value" id="kpiPass">0%</div><div class="sub" id="kpiPassSub">depends on rails</div></div>
+              <div class="kpi"><div class="label">Rework</div><div class="value" id="kpiRework">0%</div><div class="sub" id="kpiReworkSub">iterations</div></div>
+              <div class="kpi"><div class="label">Patch size</div><div class="value" id="kpiPatch">0</div><div class="sub" id="kpiPatchSub">lines</div></div>
+              <div class="kpi"><div class="label">Time</div><div class="value" id="kpiTime">0m</div><div class="sub" id="kpiTimeSub">simulated</div></div>
+            </div>
+          </div>
+
+          <div class="hr"></div>
+
+          <div class="panel">
+            <h3>Risk ledger</h3>
+            <div class="hint">As the plan and patch grow, risk increases. Safety rails reduce some risks but add latency.</div>
+            <div class="hr"></div>
+            <div id="riskList" class="mini"></div>
+          </div>
+
+          <div class="hr"></div>
+
+          <div class="panel">
+            <h3>Agent presets</h3>
+            <div class="row">
+              <button class="btn small" data-preset="fast">Fast and loose</button>
+              <button class="btn small" data-preset="balanced">Balanced</button>
+              <button class="btn small" data-preset="careful">Careful</button>
+              <button class="btn small" data-preset="audited">Audited</button>
+            </div>
+            <div class="mini" style="margin-top:10px">
+              Presets change the simulator variables. Use them to see how outcomes differ.
+            </div>
+          </div>
+
+          <div class="hr"></div>
+
+          <div class="panel">
+            <h3>Share</h3>
+            <div class="hint">Export a JSON snapshot to share your spec/plan/patch/repo with a teammate.</div>
+            <div class="row" style="margin-top:10px">
+              <button class="btn" id="btnCopyLink">Copy share snippet</button>
+              <button class="btn" id="btnCopySummary">Copy summary</button>
+            </div>
+            <div class="mini" style="margin-top:10px" id="shareSnippet"></div>
+          </div>
+
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="toastWrap" id="toasts"></div>
+
+  <div class="modalOverlay" id="modalOverlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal">
+      <div class="mh">
+        <h3 id="modalTitle">Modal</h3>
+        <button class="btn small" id="btnCloseModal">Close</button>
+      </div>
+      <div class="mb" id="modalBody"></div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  'use strict';
+
+  // ------------------------------------------------------------
+  // Codex Toolchain Studio
+  // A local simulation of an AI coding workflow: Spec -> Plan -> Patch -> Repo checks
+  // Inspired by Astral joining OpenAI's Codex team (2026-03-20).
+  // No network calls; everything is deterministic pseudo-random when enabled.
+  // ------------------------------------------------------------
+
+  const $ = (sel, root=document) => root.querySelector(sel);
+  const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+  const state = {
+    version: 1,
+    stage: 'spec',
+    deterministic: true,
+    safetyRails: true,
+    granularPlan: true,
+    strictness: 65,
+    assignee: 'codex',
+    spec: '',
+    checklist: '',
+    plan: [],
+    patch: '',
+    repo: {},
+    selectedFile: null,
+    metrics: {
+      clarity: 0,
+      testability: 0,
+      scope: 0,
+      ambiguity: 0,
+      quality: 0,
+      risk: 0,
+      tokens: 0,
+      passProb: 0,
+      reworkProb: 0,
+      patchLines: 0,
+      timeMin: 0
+    },
+    sim: {
+      confidence: 62,
+      context: 55,
+      refactor: 38,
+      testDiscipline: 58,
+    },
+    run: {
+      log: [],
+      series: { quality: [], progress: [], tests: [] },
+      lastOutcome: null
+    }
+  };
+
+  // Tiny "repo" starter
+  const defaultRepo = () => ({
+    'README.md': `# Tiny Demo Repo\n\nThis is a simulated repo inside Codex Toolchain Studio.\n\n- Edit files\n- Compose a patch\n- Apply patch\n- Run checks\n`,
+    'src/app.js': `export function greet(name){\n  return \`Hello, \${name}!\`;\n}\n`,
+    'src/app.test.js': `import { greet } from './app.js';\n\nexport function runTests(){\n  const out = greet('Codex');\n  if(out !== 'Hello, Codex!') throw new Error('greet() failed');\n  return true;\n}\n`,
+    'package.json': `{"name":"tiny-demo","type":"module","version":"0.0.1"}`
+  });
+
+  // ------------------------- RNG (deterministic optional) -------------------------
+  function hashStringToSeed(str){
+    // xmur3
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++){
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function(){
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      h ^= (h >>> 16);
+      return h >>> 0;
+    };
+  }
+
+  function mulberry32(a){
+    return function(){
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function rng(){
+    const seedText = state.deterministic ? (state.spec + '|' + JSON.stringify(state.sim) + '|' + state.strictness) : (String(Math.random()));
+    const seedFn = hashStringToSeed(seedText);
+    const seed = seedFn();
+    return mulberry32(seed);
+  }
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const round = (v, n=0) => Math.round(v * Math.pow(10,n)) / Math.pow(10,n);
+  const pct = (v) => `${Math.round(clamp(v,0,1)*100)}%`;
+
+  // ------------------------- UI refs -------------------------
+  const ui = {
+    tabs: $('#tabs'),
+    badgeStage: $('#badgeStage'),
+    pillQuality: $('#pillQuality'),
+    pillRisk: $('#pillRisk'),
+    pillTokens: $('#pillTokens'),
+    tglSafety: $('#tglSafety'),
+    tglGranular: $('#tglGranular'),
+    tglDeterministic: $('#tglDeterministic'),
+
+    specInput: $('#specInput'),
+    btnSeed: $('#btnSeed'),
+    btnTighten: $('#btnTighten'),
+    btnChecklist: $('#btnChecklist'),
+    specHints: $('#specHints'),
+
+    sparkSpec: $('#sparkSpec'),
+    sparkRun: $('#sparkRun'),
+
+    kpiClarity: $('#kpiClarity'),
+    kpiClaritySub: $('#kpiClaritySub'),
+    kpiTest: $('#kpiTest'),
+    kpiTestSub: $('#kpiTestSub'),
+    kpiScope: $('#kpiScope'),
+    kpiScopeSub: $('#kpiScopeSub'),
+    kpiAmb: $('#kpiAmb'),
+    kpiAmbSub: $('#kpiAmbSub'),
+
+    rngStrict: $('#rngStrict'),
+    selAssignee: $('#selAssignee'),
+    btnPlan: $('#btnPlan'),
+    btnOptimize: $('#btnOptimize'),
+    checklist: $('#checklist'),
+    planTable: $('#planTable'),
+    planHint: $('#planHint'),
+    btnExport: $('#btnExport'),
+    btnImport: $('#btnImport'),
+    fileImport: $('#fileImport'),
+
+    btnCompose: $('#btnCompose'),
+    btnApply: $('#btnApply'),
+    btnResetRepo: $('#btnResetRepo'),
+    patchText: $('#patchText'),
+    runLog: $('#runLog'),
+
+    selFile: $('#selFile'),
+    btnNewFile: $('#btnNewFile'),
+    btnDeleteFile: $('#btnDeleteFile'),
+    btnDownload: $('#btnDownload'),
+    fileEditor: $('#fileEditor'),
+    btnSaveFile: $('#btnSaveFile'),
+    btnRunTests: $('#btnRunTests'),
+    btnLint: $('#btnLint'),
+    pillRepo: $('#pillRepo'),
+
+    checksTable: $('#checksTable'),
+    checksHint: $('#checksHint'),
+
+    btnRun: $('#btnRun'),
+    btnResetAll: $('#btnResetAll'),
+
+    rngConf: $('#rngConf'),
+    rngCtx: $('#rngCtx'),
+    rngRef: $('#rngRef'),
+    rngTestDisc: $('#rngTestDisc'),
+
+    kpiPass: $('#kpiPass'),
+    kpiPassSub: $('#kpiPassSub'),
+    kpiRework: $('#kpiRework'),
+    kpiReworkSub: $('#kpiReworkSub'),
+    kpiPatch: $('#kpiPatch'),
+    kpiPatchSub: $('#kpiPatchSub'),
+    kpiTime: $('#kpiTime'),
+    kpiTimeSub: $('#kpiTimeSub'),
+
+    riskList: $('#riskList'),
+
+    btnCopyLink: $('#btnCopyLink'),
+    btnCopySummary: $('#btnCopySummary'),
+    shareSnippet: $('#shareSnippet'),
+
+    btnAbout: $('#btnAbout'),
+    btnHotkeys: $('#btnHotkeys'),
+
+    modalOverlay: $('#modalOverlay'),
+    modalTitle: $('#modalTitle'),
+    modalBody: $('#modalBody'),
+    btnCloseModal: $('#btnCloseModal'),
+
+    toasts: $('#toasts')
+  };
+
+  // ------------------------- Toasts -------------------------
+  function toast(title, body, kind='info'){
+    const el = document.createElement('div');
+    el.className = 'toast';
+    const accent = kind==='good' ? 'rgba(32,227,178,.22)' : kind==='bad' ? 'rgba(255,77,109,.22)' : 'rgba(124,92,255,.22)';
+    el.style.borderColor = kind==='good' ? 'rgba(32,227,178,.28)' : kind==='bad' ? 'rgba(255,77,109,.28)' : 'rgba(124,92,255,.28)';
+    el.style.background = `linear-gradient(135deg, ${accent}, rgba(18,22,36,.72))`;
+    el.innerHTML = `<b>${escapeHtml(title)}</b><p>${escapeHtml(body)}</p>`;
+    ui.toasts.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transform='translateY(6px)'; el.style.transition='opacity .2s ease, transform .2s ease'; }, 3600);
+    setTimeout(() => el.remove(), 4200);
+  }
+
+  // ------------------------- Modal -------------------------
+  function openModal(title, html){
+    ui.modalTitle.textContent = title;
+    ui.modalBody.innerHTML = html;
+    ui.modalOverlay.classList.add('show');
+    ui.modalOverlay.setAttribute('aria-hidden', 'false');
+  }
+  function closeModal(){
+    ui.modalOverlay.classList.remove('show');
+    ui.modalOverlay.setAttribute('aria-hidden', 'true');
+  }
+
+  ui.btnCloseModal.addEventListener('click', closeModal);
+  ui.modalOverlay.addEventListener('click', (e)=>{ if(e.target === ui.modalOverlay) closeModal(); });
+
+  // ------------------------- Utility -------------------------
+  function escapeHtml(str){
+    return String(str)
+      .replaceAll('&','&amp;')
+      .replaceAll('<','&lt;')
+      .replaceAll('>','&gt;')
+      .replaceAll('"','&quot;')
+      .replaceAll("'",'&#039;');
+  }
+
+  function countTokensApprox(text){
+    // very rough token estimate
+    const chars = (text||'').length;
+    return Math.max(0, Math.round(chars / 4));
+  }
+
+  function wordCount(text){
+    return (text||'').trim().split(/\s+/).filter(Boolean).length;
+  }
+
+  function uniqueWords(text){
+    const set = new Set((text||'').toLowerCase().match(/[a-z0-9_\-]+/g) || []);
+    return set.size;
+  }
+
+  // ------------------------- Spec analysis heuristics -------------------------
+  const vagueWords = ['fast','robust','simple','easy','intuitive','nice','clean','modern','secure','scalable','best','should','maybe','approximately','etc'];
+  const mustWords = ['must','shall','required','acceptance','criteria','edge','case','constraint'];
+
+  function analyzeSpec(spec){
+    const text = spec || '';
+    const wc = wordCount(text);
+    const uw = uniqueWords(text);
+
+    const hasBullets = /\n\s*[-*]\s+/.test(text);
+    const hasNumbers = /\b\d+\b/.test(text);
+    const hasSections = /\n\s*#+\s+/.test(text) || /\n\s*[A-Z][A-Z\s]{2,}\n/.test(text);
+    const hasAcceptance = /acceptance|definition of done|d\.?o\.?d\.?|checklist/i.test(text);
+    const hasConstraints = /constraints|must not|do not|never|only|offline|no network/i.test(text);
+    const hasExamples = /example|e\.g\.|sample|for instance/i.test(text);
+
+    const vagueCount = (text.toLowerCase().match(new RegExp(`\\b(${vagueWords.join('|')})\\b`, 'g')) || []).length;
+    const mustCount = (text.toLowerCase().match(new RegExp(`\\b(${mustWords.join('|')})\\b`, 'g')) || []).length;
+
+    const lengthScore = clamp(wc / 180, 0, 1);
+    const structureScore = clamp((hasBullets?0.35:0) + (hasSections?0.25:0) + (hasNumbers?0.15:0) + (hasExamples?0.15:0), 0, 1);
+    const constraintScore = clamp((hasConstraints?0.55:0) + (mustCount>2?0.25:0) + (hasAcceptance?0.20:0), 0, 1);
+
+    const clarity = clamp(0.20 + 0.40*structureScore + 0.40*constraintScore, 0, 1);
+    const testability = clamp((hasAcceptance?0.65:0.15) + (hasExamples?0.15:0) + (hasNumbers?0.10:0) + (hasConstraints?0.10:0), 0, 1);
+    const scope = clamp(0.35 + 0.20*lengthScore + 0.15*(uw/140) + 0.30*(hasSections?1:0), 0, 1);
+    const ambiguity = clamp(0.15 + (vagueCount/10) + (wc<50?0.25:0) + (hasAcceptance? -0.15:0), 0, 1);
+
+    const hints = [];
+    if(!hasConstraints) hints.push('Add explicit constraints (offline, browsers, performance, libraries).');
+    if(!hasAcceptance) hints.push('Add acceptance criteria / checklist items.');
+    if(vagueCount>2) hints.push('Replace vague adjectives with measurable outcomes.');
+    if(!hasBullets) hints.push('Use bullets for requirements and edge cases.');
+    if(wc<60) hints.push('Add more detail: data model, interactions, states, error handling.');
+
+    return {
+      wc, uw, vagueCount, mustCount,
+      clarity, testability, scope, ambiguity,
+      hints
+    };
+  }
+
+  function renderSpecAnalysis(){
+    const a = analyzeSpec(state.spec);
+    state.metrics.clarity = a.clarity;
+    state.metrics.testability = a.testability;
+    state.metrics.scope = a.scope;
+    state.metrics.ambiguity = a.ambiguity;
+
+    ui.kpiClarity.textContent = Math.round(a.clarity*100);
+    ui.kpiTest.textContent = Math.round(a.testability*100);
+    ui.kpiScope.textContent = Math.round(a.scope*100);
+    ui.kpiAmb.textContent = Math.round(a.ambiguity*100);
+
+    ui.kpiClaritySub.textContent = a.clarity > .7 ? 'Nice constraints' : 'Needs structure';
+    ui.kpiTestSub.textContent = a.testability > .7 ? 'Clear DoD' : 'Add checklist';
+    ui.kpiScopeSub.textContent = a.scope > .7 ? 'Rich spec' : 'Could be deeper';
+    ui.kpiAmbSub.textContent = a.ambiguity < .35 ? 'Low' : 'High';
+
+    ui.specHints.textContent = a.hints.length ? a.hints.join(' ') : 'Spec looks tight. Generate a plan.';
+
+    const q = clamp((a.clarity*0.40 + a.testability*0.35 + (1-a.ambiguity)*0.25), 0, 1);
+    const risk = clamp((a.ambiguity*0.55 + (1-a.testability)*0.25 + (a.scope>0.85?0.20:0)), 0, 1);
+    state.metrics.quality = q;
+    state.metrics.risk = risk;
+    state.metrics.tokens = countTokensApprox(state.spec) + countTokensApprox(state.checklist) + Math.round(state.plan.length*120);
+
+    ui.pillQuality.textContent = `Quality: ${Math.round(q*100)}%`;
+    ui.pillRisk.textContent = `Risk: ${Math.round(risk*100)}%`;
+    ui.pillTokens.textContent = `Tokens: ${state.metrics.tokens}`;
+
+    drawSpark(ui.sparkSpec, buildMiniSeriesFromAnalysis(a));
+    renderRightSideKpis();
+    renderRiskLedger();
+  }
+
+  function buildMiniSeriesFromAnalysis(a){
+    const series = [];
+    const base = [a.clarity, a.testability, a.scope, 1-a.ambiguity];
+    // smooth-ish
+    for(let i=0;i<24;i++){
+      const t = i/23;
+      const idx = Math.floor(t*3);
+      const frac = (t*3)-idx;
+      const v = (base[idx]??base[0])*(1-frac) + (base[idx+1]??base[3])*frac;
+      series.push(v);
+    }
+    return series;
+  }
+
+  // ------------------------- Planner -------------------------
+  function generateChecklistFromSpec(){
+    const s = state.spec;
+    const a = analyzeSpec(s);
+    const items = [];
+    items.push('No network calls are made (local-only).');
+    items.push('App is mobile responsive and usable on small screens.');
+    items.push('Spec, plan, patch, and repo states persist via export/import snapshot.');
+
+    if(/offline|local-only|no network/i.test(s)) items.push('All behavior works offline; no external APIs required.');
+    if(/keyboard|shortcut/i.test(s)) items.push('Keyboard shortcut exists for primary action (Ctrl/Command + Enter).');
+    if(/export|import|snapshot/i.test(s)) items.push('User can export and import a JSON snapshot.');
+    if(/tests?|ci|lint/i.test(s)) items.push('Simulated tests and lint checks run and report status.');
+
+    // translate some requirement lines into checklist items
+    const bullets = (s.match(/\n\s*[-*]\s+.+/g) || []).slice(0,12).map(x=>x.replace(/^\s*[-*]\s+/,'').trim());
+    for(const b of bullets){
+      if(b.length < 8) continue;
+      items.push(`Requirement: ${b}`);
+    }
+
+    // ensure at least 10
+    while(items.length < 10){
+      items.push('Edge cases handled (empty inputs, long text, resets).');
+      items.push('UI includes status indicators and clear error messages.');
+    }
+
+    const dedup = Array.from(new Set(items));
+    state.checklist = dedup.map(x=>`- [ ] ${x}`).join('\n');
+    ui.checklist.value = state.checklist;
+    toast('Checklist generated', 'Use it as your definition of done.', 'good');
+    renderSpecAnalysis();
+  }
+
+  function taskTypeFromText(t){
+    if(/test|ci|lint/i.test(t)) return 'quality';
+    if(/ui|ux|layout|design|responsive/i.test(t)) return 'frontend';
+    if(/data|model|state|storage|export|import/i.test(t)) return 'logic';
+    if(/refactor|cleanup|rename/i.test(t)) return 'refactor';
+    return 'build';
+  }
+
+  function estimateForTask(t, strictness){
+    let base = 6 + Math.min(14, Math.round(t.length/10));
+    if(/quality|test|lint/i.test(t)) base += 4;
+    base += Math.round(strictness/20);
+    return `${base}m`;
+  }
+
+  function riskForTask(t){
+    let r = 0.18;
+    if(/refactor|rename|restructure/i.test(t)) r += .25;
+    if(/state|storage|export|import/i.test(t)) r += .18;
+    if(/parser|diff|patch/i.test(t)) r += .22;
+    if(/ui|layout|responsive/i.test(t)) r += .10;
+    if(/tests?|ci|lint/i.test(t)) r += .06;
+    return clamp(r, 0, 0.95);
+  }
+
+  function generatePlan(){
+    const s = state.spec.trim();
+    if(!s){
+      toast('Spec required', 'Write a spec first.', 'bad');
+      return;
+    }
+
+    const a = analyzeSpec(s);
+    const strict = state.strictness;
+    const g = state.granularPlan;
+
+    const tasks = [];
+    tasks.push('Parse spec into requirements and constraints.');
+    tasks.push('Design minimal file structure for the repo and define module boundaries.');
+    tasks.push('Implement core feature path: happy-case flow and UI wiring.');
+
+    if(g){
+      tasks.push('Add empty-state and error-state handling.');
+      tasks.push('Add deterministic seed behavior and a reset mechanism.');
+      tasks.push('Add export/import snapshot of spec/plan/patch/repo.');
+    }
+
+    if(a.testability < .55 || /checklist/i.test(s)){
+      tasks.push('Write acceptance checklist and map each item to a concrete check.');
+      tasks.push('Create simulated CI checks: tests, lint, structure.');
+    }
+
+    if(state.safetyRails){
+      tasks.push('Add safety rails: guard risky edits, cap patch size, validate operations.');
+      tasks.push('Add reviewer step: verify plan completeness and reject unsafe patch ops.');
+    }
+
+    tasks.push('Run full check suite and iterate until green.');
+
+    // More strictness => smaller steps
+    const split = (t) => {
+      const parts = [];
+      if(strict > 70){
+        parts.push(`Draft: ${t}`);
+        parts.push(`Implement: ${t}`);
+        parts.push(`Validate: ${t}`);
+        return parts;
+      }
+      if(strict > 45){
+        parts.push(`Implement: ${t}`);
+        parts.push(`Validate: ${t}`);
+        return parts;
+      }
+      return [t];
+    };
+
+    const flat = tasks.flatMap(t => split(t));
+
+    state.plan = flat.map((t, idx) => {
+      const type = taskTypeFromText(t);
+      const r = riskForTask(t);
+      const riskLabel = r < .28 ? 'LOW' : r < .55 ? 'MED' : 'HIGH';
+      return {
+        id: idx+1,
+        task: t,
+        type,
+        risk: r,
+        riskLabel,
+        estimate: estimateForTask(t, strict),
+        done: false,
+        assignee: state.assignee
+      };
+    });
+
+    renderPlan();
+    toast('Plan generated', `${state.plan.length} steps. Now compose a patch.`, 'good');
+    updateShareSnippet();
+    renderSpecAnalysis();
+  }
+
+  function optimizePlan(){
+    if(!state.plan.length){ toast('No plan', 'Generate a plan first.', 'bad'); return; }
+    // Simple optimizer: merge adjacent validate steps when strictness low, reorder quality earlier.
+    const strict = state.strictness;
+    let plan = [...state.plan];
+
+    if(strict < 55){
+      const merged = [];
+      for(const p of plan){
+        const prev = merged[merged.length-1];
+        if(prev && /Validate:/.test(prev.task) && /Validate:/.test(p.task)){
+          prev.task = prev.task.replace('Validate:', 'Validate (batch):');
+          prev.estimate = `${parseInt(prev.estimate)+Math.max(2, parseInt(p.estimate)-4)}m`;
+          prev.risk = clamp((prev.risk + p.risk)/2, 0, 1);
+          prev.riskLabel = prev.risk < .28 ? 'LOW' : prev.risk < .55 ? 'MED' : 'HIGH';
+          continue;
+        }
+        merged.push({...p});
+      }
+      plan = merged;
+    }
+
+    // Move quality tasks earlier
+    const quality = plan.filter(x=>x.type==='quality');
+    const rest = plan.filter(x=>x.type!=='quality');
+    plan = [...rest.slice(0,2), ...quality, ...rest.slice(2)];
+
+    plan = plan.map((p, i)=>({...p, id:i+1}));
+    state.plan = plan;
+    renderPlan();
+    toast('Plan optimized', 'Quality steps moved earlier, redundant validates merged.', 'good');
+    updateShareSnippet();
+    renderSpecAnalysis();
+  }
+
+  function renderPlan(){
+    const tbody = ui.planTable.querySelector('tbody');
+    tbody.innerHTML = '';
+
+    if(!state.plan.length){
+      ui.planHint.textContent = 'Generate a plan to continue.';
+      return;
+    }
+
+    ui.planHint.textContent = '';
+    for(const p of state.plan){
+      const tr = document.createElement('tr');
+      const badgeClass = p.riskLabel==='LOW' ? 'good' : p.riskLabel==='MED' ? 'warn' : 'bad';
+      tr.innerHTML = `
+        <td>${p.id}</td>
+        <td>
+          <div style="display:flex;align-items:flex-start;gap:10px">
+            <input type="checkbox" data-id="${p.id}" ${p.done?'checked':''} style="margin-top:2px;accent-color:var(--accent2)" />
+            <div>
+              <div style="font-weight:600">${escapeHtml(p.task)}</div>
+              <div class="mini">Assignee: <span class="muted">${escapeHtml(p.assignee)}</span></div>
+            </div>
+          </div>
+        </td>
+        <td><span class="badge">${escapeHtml(p.type)}</span></td>
+        <td><span class="badge ${badgeClass}">${escapeHtml(p.riskLabel)}</span></td>
+        <td><span class="badge">${escapeHtml(p.estimate)}</span></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    $$('input[type="checkbox"][data-id]', tbody).forEach(cb => {
+      cb.addEventListener('change', (e)=>{
+        const id = parseInt(e.target.getAttribute('data-id'),10);
+        const item = state.plan.find(x=>x.id===id);
+        if(item) item.done = !!e.target.checked;
+        renderRightSideKpis();
+        updateShareSnippet();
+      });
+    });
+  }
+
+  // ------------------------- Patch format & application -------------------------
+  // Patch format (local):
+  // WRITE path\n<<<\ncontent\n>>>\n
+  // REPLACE path\n<<<FIND\n...\nFIND>>>\n<<<REPLACE\n...\nREPLACE>>>\n
+  // DELETE path
+
+  function composePatch(){
+    if(!state.plan.length){ toast('No plan', 'Generate a plan first.', 'bad'); return; }
+
+    const r = rng();
+    const spec = state.spec;
+    const strict = state.strictness;
+
+    // Determine patch intention based on spec keywords
+    const wantsCli = /cli|command line/i.test(spec);
+    const wantsUi = /ui|dashboard|page|responsive|layout/i.test(spec);
+    const wantsExport = /export|import|snapshot|json/i.test(spec);
+    const wantsTests = /test|ci|lint/i.test(spec) || (analyzeSpec(spec).testability < .6);
+
+    const ops = [];
+
+    // Always ensure README updated
+    ops.push({
+      type:'WRITE',
+      path:'README.md',
+      content: buildRepoReadme(spec)
+    });
+
+    // Ensure core module
+    ops.push({
+      type:'WRITE',
+      path:'src/core.js',
+      content: buildCoreModule(strict)
+    });
+
+    if(wantsUi){
+      ops.push({
+        type:'WRITE',
+        path:'src/ui.js',
+        content: buildUiModule()
+      });
+    }
+
+    if(wantsExport){
+      ops.push({
+        type:'WRITE',
+        path:'src/snapshot.js',
+        content: buildSnapshotModule()
+      });
+    }
+
+    // Update app entry
+    const appEntry = `import { analyze, scoreRun } from './core.js';\n` +
+      (wantsUi ? `import { mountUI } from './ui.js';\n` : ``) +
+      (wantsExport ? `import { exportSnapshot, importSnapshot } from './snapshot.js';\n` : ``) +
+      `\nexport function main(){\n  const spec = 'demo spec';\n  const a = analyze(spec);\n  const sim = { confidence:${state.sim.confidence}, context:${state.sim.context}, refactor:${state.sim.refactor}, testDiscipline:${state.sim.testDiscipline} };\n  const out = scoreRun(a, sim, { safety:${state.safetyRails}, strict:${state.strictness} });\n  return out;\n}\n\n` +
+      (wantsUi ? `mountUI({ analyze, scoreRun${wantsExport?', exportSnapshot, importSnapshot':''} });\n` : ``);
+
+    ops.push({
+      type:'WRITE',
+      path:'src/app.js',
+      content: appEntry
+    });
+
+    if(wantsCli){
+      ops.push({
+        type:'WRITE',
+        path:'src/cli.js',
+        content: `import { main } from './app.js';\n\nexport function run(){\n  const out = main();\n  console.log('[demo]', out);\n}\n`
+      });
+    }
+
+    if(wantsTests){
+      ops.push({
+        type:'WRITE',
+        path:'src/core.test.js',
+        content: buildCoreTests()
+      });
+    }
+
+    // Safety rails: keep patch size modest
+    const maxOps = state.safetyRails ? 8 : 14;
+    const chosen = ops.slice(0, Math.min(maxOps, ops.length));
+
+    // maybe add a risky op if not safety
+    if(!state.safetyRails && r() > 0.74){
+      chosen.push({ type:'DELETE', path:'package.json' });
+    }
+
+    state.patch = serializePatch(chosen);
+    ui.patchText.value = state.patch;
+    toast('Patch composed', `${chosen.length} operations. Apply to repo to preview checks.`, 'good');
+
+    state.metrics.patchLines = state.patch.split('\n').length;
+    renderRightSideKpis();
+    updateShareSnippet();
+  }
+
+  function serializePatch(ops){
+    const parts = [];
+    for(const op of ops){
+      if(op.type==='WRITE'){
+        parts.push(`WRITE ${op.path}`);
+        parts.push('<<<');
+        parts.push(op.content.replace(/\r\n/g,'\n'));
+        parts.push('>>>');
+        parts.push('');
+      } else if(op.type==='DELETE'){
+        parts.push(`DELETE ${op.path}`);
+        parts.push('');
+      } else if(op.type==='REPLACE'){
+        parts.push(`REPLACE ${op.path}`);
+        parts.push('<<<FIND');
+        parts.push(op.find.replace(/\r\n/g,'\n'));
+        parts.push('FIND>>>');
+        parts.push('<<<REPLACE');
+        parts.push(op.replace.replace(/\r\n/g,'\n'));
+        parts.push('REPLACE>>>');
+        parts.push('');
+      }
+    }
+    return parts.join('\n');
+  }
+
+  function parsePatch(text){
+    const lines = (text||'').replace(/\r\n/g,'\n').split('\n');
+    const ops = [];
+    let i=0;
+
+    function next(){ return lines[i++]; }
+
+    while(i < lines.length){
+      let line = next();
+      if(line==null) break;
+      line = line.trimEnd();
+      if(!line.trim()) continue;
+
+      const m = line.match(/^(WRITE|DELETE|REPLACE)\s+(.+)$/);
+      if(!m){
+        ops.push({ type:'ERROR', message:`Invalid op header: ${line}`});
+        continue;
+      }
+
+      const type = m[1];
+      const path = m[2].trim();
+
+      if(type==='DELETE'){
+        ops.push({ type, path });
+        continue;
+      }
+
+      if(type==='WRITE'){
+        const start = next();
+        if(start !== '<<<'){
+          ops.push({ type:'ERROR', message:`WRITE missing <<< for ${path}`});
+          continue;
+        }
+        const content = [];
+        while(i < lines.length){
+          const l = next();
+          if(l === '>>>') break;
+          content.push(l);
+        }
+        ops.push({ type, path, content: content.join('\n') });
+        continue;
+      }
+
+      if(type==='REPLACE'){
+        const s1 = next();
+        if(s1 !== '<<<FIND'){
+          ops.push({ type:'ERROR', message:`REPLACE missing <<<FIND for ${path}`});
+          continue;
+        }
+        const find = [];
+        while(i < lines.length){
+          const l = next();
+          if(l === 'FIND>>>') break;
+          find.push(l);
+        }
+        const s2 = next();
+        if(s2 !== '<<<REPLACE'){
+          ops.push({ type:'ERROR', message:`REPLACE missing <<<REPLACE for ${path}`});
+          continue;
+        }
+        const rep = [];
+        while(i < lines.length){
+          const l = next();
+          if(l === 'REPLACE>>>') break;
+          rep.push(l);
+        }
+        ops.push({ type, path, find: find.join('\n'), replace: rep.join('\n') });
+      }
+    }
+
+    return ops;
+  }
+
+  function applyPatch(){
+    const patch = ui.patchText.value;
+    if(!patch.trim()){ toast('No patch', 'Compose a patch first.', 'bad'); return; }
+
+    const ops = parsePatch(patch);
+    const errors = ops.filter(x=>x.type==='ERROR');
+    if(errors.length){
+      toast('Patch parse failed', errors[0].message, 'bad');
+      appendLog(`[parser] error: ${errors[0].message}`);
+      return;
+    }
+
+    // Safety: validate operations
+    if(state.safetyRails){
+      const ok = validateOps(ops);
+      if(!ok.ok){
+        toast('Safety rails blocked patch', ok.reason, 'bad');
+        appendLog(`[safety] blocked: ${ok.reason}`);
+        return;
+      }
+    }
+
+    // Apply
+    for(const op of ops){
+      if(op.type==='WRITE'){
+        state.repo[op.path] = op.content;
+      } else if(op.type==='DELETE'){
+        delete state.repo[op.path];
+        if(state.selectedFile === op.path) state.selectedFile = null;
+      } else if(op.type==='REPLACE'){
+        const current = state.repo[op.path];
+        if(typeof current !== 'string'){
+          appendLog(`[apply] missing file for REPLACE: ${op.path}`);
+          continue;
+        }
+        if(!current.includes(op.find)){
+          appendLog(`[apply] find block not present in ${op.path}; skipping`);
+          continue;
+        }
+        state.repo[op.path] = current.replace(op.find, op.replace);
+      }
+    }
+
+    toast('Patch applied', `${ops.length} ops applied to repo.`, 'good');
+    appendLog(`[apply] applied ${ops.length} ops`);
+
+    refreshRepoSelect();
+    renderChecks();
+    runSimulatedAgent();
+    updateShareSnippet();
+  }
+
+  function validateOps(ops){
+    if(ops.length > 10) return { ok:false, reason:`Too many operations (${ops.length}).` };
+
+    // deny deleting package.json unless strictness very low
+    for(const op of ops){
+      if(op.type==='DELETE' && op.path==='package.json' && state.strictness >= 35){
+        return { ok:false, reason:'Deleting package.json is risky.' };
+      }
+      if(op.type==='WRITE'){
+        if(op.content.length > 25000) return { ok:false, reason:`WRITE ${op.path} too large.` };
+        if(/\b(eval|Function\()\b/.test(op.content)) return { ok:false, reason:`Unsafe token in ${op.path}.` };
+      }
+    }
+
+    return { ok:true, reason:'' };
+  }
+
+  // ------------------------- Repo browser -------------------------
+  function refreshRepoSelect(){
+    const paths = Object.keys(state.repo).sort();
+    ui.selFile.innerHTML = '';
+    for(const p of paths){
+      const opt = document.createElement('option');
+      opt.value = p;
+      opt.textContent = p;
+      ui.selFile.appendChild(opt);
+    }
+    ui.pillRepo.textContent = `Repo: ${paths.length} files`;
+
+    if(!state.selectedFile && paths.length) state.selectedFile = paths[0];
+    if(state.selectedFile && !state.repo[state.selectedFile]) state.selectedFile = paths[0] || null;
+
+    if(state.selectedFile){
+      ui.selFile.value = state.selectedFile;
+      ui.fileEditor.value = state.repo[state.selectedFile];
+    } else {
+      ui.fileEditor.value = '';
+    }
+  }
+
+  function saveCurrentFile(){
+    if(!state.selectedFile){ toast('No file selected', 'Pick a file first.', 'bad'); return; }
+    state.repo[state.selectedFile] = ui.fileEditor.value;
+    toast('Saved', state.selectedFile, 'good');
+    renderChecks();
+    updateShareSnippet();
+  }
+
+  function newFile(){
+    const name = prompt('New file path (e.g. src/new.js):');
+    if(!name) return;
+    if(state.repo[name]){ toast('Exists', 'That file already exists.', 'bad'); return; }
+    state.repo[name] = '';
+    state.selectedFile = name;
+    refreshRepoSelect();
+    toast('Created', name, 'good');
+    updateShareSnippet();
+  }
+
+  function deleteFile(){
+    if(!state.selectedFile){ toast('No file selected', 'Pick a file first.', 'bad'); return; }
+    if(!confirm(`Delete ${state.selectedFile}?`)) return;
+    delete state.repo[state.selectedFile];
+    state.selectedFile = null;
+    refreshRepoSelect();
+    renderChecks();
+    toast('Deleted', 'File removed.', 'good');
+    updateShareSnippet();
+  }
+
+  // "Download zip" is simulated via a JSON blob that contains files.
+  function downloadRepo(){
+    const blob = new Blob([JSON.stringify({ files: state.repo }, null, 2)], { type:'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'repo-snapshot.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast('Downloaded', 'Repo snapshot JSON saved.', 'good');
+  }
+
+  // ------------------------- Checks (simulated CI) -------------------------
+  function lintRepo(){
+    const problems = [];
+    for(const [p, c] of Object.entries(state.repo)){
+      if(p.endsWith('.js')){
+        if(/\t/.test(c)) problems.push({ file:p, msg:'Tab character found (use spaces).'});
+        if(/console\.log\(/.test(c) && state.strictness>60) problems.push({ file:p, msg:'console.log not allowed at this strictness.'});
+        if(/\s+$/.test(c)) problems.push({ file:p, msg:'Trailing whitespace at end of file.'});
+      }
+    }
+    return problems;
+  }
+
+  function runRepoTests(){
+    const testFiles = Object.keys(state.repo).filter(p=>p.endsWith('.test.js'));
+    if(!testFiles.length) return { ok:false, msg:'No test files found.' };
+
+    // A tiny evaluator: look for exported runTests function and simulate success if greet checks are present.
+    let ok = true;
+    const details = [];
+    for(const tf of testFiles){
+      const content = state.repo[tf];
+      if(!/runTests\s*\(/.test(content)){
+        ok = false;
+        details.push(`${tf}: missing runTests()`);
+      }
+      if(/throw new Error/.test(content) && /greet\(/.test(content)){
+        details.push(`${tf}: looks plausible`);
+      }
+    }
+
+    return { ok, msg: ok ? 'Tests passed.' : details.join('; ') };
+  }
+
+  function structureChecks(){
+    const paths = Object.keys(state.repo);
+    const hasReadme = paths.includes('README.md');
+    const hasSrc = paths.some(p=>p.startsWith('src/'));
+    const tooManyFiles = paths.length > 14 && state.safetyRails;
+    const hasPkg = paths.includes('package.json');
+
+    return [
+      { name:'README present', ok:hasReadme, cost:'low' },
+      { name:'src/ present', ok:hasSrc, cost:'low' },
+      { name:'package.json present', ok:hasPkg, cost:'low' },
+      { name:'file count within rails', ok: !tooManyFiles, cost:'med' },
+    ];
+  }
+
+  function renderChecks(){
+    const tbody = ui.checksTable.querySelector('tbody');
+    tbody.innerHTML = '';
+
+    const s = [];
+    const struct = structureChecks();
+    const lint = lintRepo();
+    const tests = runRepoTests();
+
+    const checks = [
+      ...struct,
+      { name:'lint (heuristic)', ok: lint.length===0, cost:'med', details: lint },
+      { name:'tests (simulated)', ok: !!tests.ok, cost:'med', details: tests.msg },
+    ];
+
+    ui.checksHint.textContent = '';
+
+    for(const c of checks){
+      const status = c.ok ? 'PASS' : 'FAIL';
+      const cls = c.ok ? 'good' : 'bad';
+      const tr = document.createElement('tr');
+      const detail = c.details ? (Array.isArray(c.details) ? c.details.map(x=>`${x.file}: ${x.msg}`).join(' | ') : String(c.details)) : '';
+      tr.innerHTML = `
+        <td>
+          <div style="font-weight:600">${escapeHtml(c.name)}</div>
+          <div class="mini">${escapeHtml(detail || '')}</div>
+        </td>
+        <td><span class="badge ${cls}">${status}</span></td>
+        <td><span class="badge">${escapeHtml(c.cost||'low')}</span></td>
+      `;
+      tbody.appendChild(tr);
+      s.push({ name:c.name, ok:c.ok });
+    }
+
+    const passCount = s.filter(x=>x.ok).length;
+    const passRate = passCount / s.length;
+    state.run.series.tests.push(passRate);
+
+    // Update predicted pass based on checks + spec
+    const base = clamp(state.metrics.passProb, 0, 1);
+    const adjusted = clamp(0.45*base + 0.55*passRate, 0, 1);
+    ui.kpiPass.textContent = pct(adjusted);
+  }
+
+  // ------------------------- Agent simulation -------------------------
+  function appendLog(line){
+    state.run.log.push(line);
+    // cap log
+    if(state.run.log.length > 240) state.run.log = state.run.log.slice(-240);
+    ui.runLog.textContent = state.run.log.join('\n');
+    ui.runLog.scrollTop = ui.runLog.scrollHeight;
+  }
+
+  function scoreFromSim(){
+    // Spec quality influences, plus sliders, plus rails
+    const q = state.metrics.quality;
+    const r = state.metrics.risk;
+
+    const conf = state.sim.confidence/100;
+    const ctx = state.sim.context/100;
+    const ref = state.sim.refactor/100;
+    const td = state.sim.testDiscipline/100;
+
+    // Rough model: pass improves with quality, confidence, context, test discipline.
+    // Risk grows with ambiguity, refactor appetite, low context.
+    let pass = 0.20 + 0.42*q + 0.18*conf + 0.12*ctx + 0.16*td;
+    let risk = 0.18 + 0.52*r + 0.20*ref + 0.12*(1-ctx);
+
+    if(state.safetyRails){
+      pass += 0.08;
+      risk -= 0.10;
+    } else {
+      pass -= 0.05;
+      risk += 0.10;
+    }
+
+    // Strictness: more strict => smaller patches and lower risk but higher time
+    const strict = state.strictness/100;
+    pass += 0.06*strict;
+    risk -= 0.06*strict;
+
+    pass = clamp(pass, 0.02, 0.98);
+    risk = clamp(risk, 0.02, 0.98);
+
+    const rework = clamp((risk*0.65 + (1-pass)*0.35), 0, 0.98);
+
+    const patchLines = state.metrics.patchLines || Math.round(60 + 220*q + 90*ref);
+    const timeMin = Math.round(18 + 36*strict + 22*rework + 10*(state.safetyRails?1:0));
+
+    state.metrics.passProb = pass;
+    state.metrics.reworkProb = rework;
+    state.metrics.patchLines = patchLines;
+    state.metrics.timeMin = timeMin;
+  }
+
+  function renderRightSideKpis(){
+    scoreFromSim();
+
+    ui.kpiPass.textContent = pct(state.metrics.passProb);
+    ui.kpiPassSub.textContent = state.safetyRails ? 'rails on' : 'rails off';
+
+    ui.kpiRework.textContent = pct(state.metrics.reworkProb);
+    ui.kpiReworkSub.textContent = state.metrics.reworkProb > .55 ? 'likely iterations' : 'few iterations';
+
+    ui.kpiPatch.textContent = String(Math.max(0, Math.round(state.metrics.patchLines)));
+    ui.kpiPatchSub.textContent = state.metrics.patchLines > 260 ? 'large patch' : 'small patch';
+
+    ui.kpiTime.textContent = `${state.metrics.timeMin}m`;
+    ui.kpiTimeSub.textContent = state.strictness > 70 ? 'audit overhead' : 'normal';
+
+    ui.pillQuality.textContent = `Quality: ${Math.round(state.metrics.quality*100)}%`;
+    ui.pillRisk.textContent = `Risk: ${Math.round(state.metrics.risk*100)}%`;
+    ui.pillTokens.textContent = `Tokens: ${state.metrics.tokens}`;
+
+    updateShareSnippet();
+  }
+
+  function runSimulatedAgent(){
+    // This produces a deterministic time series of progress/quality/tests.
+    const r = rng();
+
+    state.run.series.quality = [];
+    state.run.series.progress = [];
+    state.run.series.tests = state.run.series.tests || [];
+
+    const steps = 22;
+    let prog = 0;
+    let qual = clamp(state.metrics.quality, 0, 1);
+    let tests = 0.2;
+
+    const targetPass = state.metrics.passProb;
+    const strict = state.strictness/100;
+
+    appendLog('---');
+    appendLog(`[run] assignee=${state.assignee} strict=${state.strictness} rails=${state.safetyRails?'on':'off'}`);
+
+    for(let i=0;i<steps;i++){
+      const jitter = (r()-0.5) * 0.10;
+      const inc = clamp(0.035 + 0.018*strict + 0.010*(state.safetyRails?1:0) + jitter, 0.01, 0.09);
+      prog = clamp(prog + inc, 0, 1);
+
+      // quality slowly increases with tests and strictness
+      qual = clamp(qual + 0.010 + 0.008*strict + 0.012*(state.sim.testDiscipline/100) - 0.008*(state.sim.refactor/100) + jitter*0.35, 0, 1);
+      tests = clamp(tests + 0.020 + 0.014*(state.sim.testDiscipline/100) - 0.010*(state.sim.refactor/100) + jitter*0.25, 0, 1);
+
+      state.run.series.progress.push(prog);
+      state.run.series.quality.push(qual);
+      state.run.series.tests.push(tests);
+
+      if(i===4) appendLog('[run] draft plan -> reviewer notes recorded');
+      if(i===9) appendLog('[run] implement core changes');
+      if(i===14) appendLog('[run] run checks and address failures');
+      if(i===18) appendLog('[run] final validation');
+    }
+
+    const passRoll = r();
+    const pass = passRoll < targetPass;
+    state.run.lastOutcome = { pass, passRoll, targetPass };
+
+    if(pass){
+      appendLog(`[result] PASS (roll=${round(passRoll,3)} < target=${round(targetPass,3)})`);
+      toast('Agent run', 'PASS. Checks look good.', 'good');
+    } else {
+      appendLog(`[result] FAIL (roll=${round(passRoll,3)} >= target=${round(targetPass,3)})`);
+      toast('Agent run', 'FAIL. Tighten spec or enable rails.', 'bad');
+    }
+
+    drawSpark(ui.sparkRun, state.run.series.progress.map((v,i)=>{
+      const q = state.run.series.quality[i] || 0;
+      const t = state.run.series.tests[i] || 0;
+      // blend for display
+      return clamp(0.50*v + 0.30*q + 0.20*t, 0, 1);
+    }), true);
+
+    updateShareSnippet();
+  }
+
+  // ------------------------- Risk ledger -------------------------
+  function renderRiskLedger(){
+    const risks = [];
+
+    const a = analyzeSpec(state.spec);
+    if(a.ambiguity > .45) risks.push({ label:'Ambiguous spec language', sev:'HIGH', note:'Remove vague words; add measurable criteria.' });
+    if(a.testability < .55) risks.push({ label:'Weak acceptance criteria', sev:'MED', note:'Generate checklist and map to checks.' });
+    if(state.sim.context < 40) risks.push({ label:'Low context budget', sev:'MED', note:'Reduce scope or split into steps.' });
+    if(state.sim.refactor > 65) risks.push({ label:'Over-refactor risk', sev:'MED', note:'Cap refactors; focus on minimal diff.' });
+    if(!state.safetyRails) risks.push({ label:'Rails disabled', sev:'HIGH', note:'Enable safety rails for risky patches.' });
+    if(state.plan.length > 24) risks.push({ label:'Large plan', sev:'MED', note:'Optimize plan; remove redundant validates.' });
+    if((state.patch||'').split('\n').length > 330) risks.push({ label:'Large patch', sev:'MED', note:'Split into smaller patches.' });
+
+    if(!risks.length){
+      ui.riskList.textContent = 'No major risks detected. Ship it.';
+      return;
+    }
+
+    ui.riskList.innerHTML = risks.map(r => {
+      const cls = r.sev==='HIGH' ? 'bad' : r.sev==='MED' ? 'warn' : 'good';
+      return `<div style="display:flex;gap:10px;align-items:flex-start;margin:8px 0">
+        <span class="badge ${cls}">${escapeHtml(r.sev)}</span>
+        <div>
+          <div style="font-weight:600">${escapeHtml(r.label)}</div>
+          <div class="mini">${escapeHtml(r.note)}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // ------------------------- Sparkline -------------------------
+  function drawSpark(canvas, series, chunky=false){
+    const ctx = canvas.getContext('2d');
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(240, Math.floor(rect.width));
+    const h = Math.max(46, Math.floor(rect.height));
+    canvas.width = w*devicePixelRatio;
+    canvas.height = h*devicePixelRatio;
+    ctx.scale(devicePixelRatio, devicePixelRatio);
+
+    ctx.clearRect(0,0,w,h);
+
+    // background grid
+    ctx.globalAlpha = 0.7;
+    ctx.strokeStyle = 'rgba(255,255,255,.08)';
+    ctx.lineWidth = 1;
+    for(let i=1;i<4;i++){
+      const y = (h/4)*i;
+      ctx.beginPath();
+      ctx.moveTo(10,y);
+      ctx.lineTo(w-10,y);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    const pad = 10;
+    const xs = series.length;
+    const sx = (w - pad*2) / Math.max(1, xs-1);
+
+    // area
+    ctx.beginPath();
+    ctx.moveTo(pad, h-pad);
+    for(let i=0;i<xs;i++){
+      const x = pad + i*sx;
+      const v = clamp(series[i], 0, 1);
+      const y = pad + (1-v)*(h-pad*2);
+      ctx.lineTo(x,y);
+    }
+    ctx.lineTo(pad + (xs-1)*sx, h-pad);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0,0,w,0);
+    grad.addColorStop(0, 'rgba(124,92,255,.30)');
+    grad.addColorStop(1, 'rgba(0,212,255,.20)');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // line
+    ctx.beginPath();
+    for(let i=0;i<xs;i++){
+      const x = pad + i*sx;
+      const v = clamp(series[i], 0, 1);
+      const y = pad + (1-v)*(h-pad*2);
+      if(i===0) ctx.moveTo(x,y);
+      else {
+        if(chunky) ctx.lineTo(x,y);
+        else {
+          // smooth-ish
+          const px = pad + (i-1)*sx;
+          const pv = clamp(series[i-1],0,1);
+          const py = pad + (1-pv)*(h-pad*2);
+          const cx = (px + x)/2;
+          ctx.quadraticCurveTo(cx, py, x, y);
+        }
+      }
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,.55)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // endpoint glow
+    const last = clamp(series[series.length-1]||0,0,1);
+    const lx = pad + (xs-1)*sx;
+    const ly = pad + (1-last)*(h-pad*2);
+    ctx.beginPath();
+    ctx.arc(lx, ly, 3.5, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(32,227,178,.9)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(lx, ly, 10, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(32,227,178,.12)';
+    ctx.fill();
+  }
+
+  // ------------------------- Spec tools -------------------------
+  function loadExample(){
+    const ex = `# Feature spec: Spec -> Plan -> Patch simulator\n\n## Goal\nBuild a single-page app that simulates an AI coding workflow inspired by Codex.\n\n## Constraints\n- Must run fully offline (no network calls).\n- Must be responsive and usable on mobile.\n- Must allow export/import of a JSON snapshot.\n\n## Requirements\n- Provide a Spec editor with auto analysis (clarity, ambiguity, testability).\n- Generate a task plan with risk labels and time estimates.\n- Compose a patch (WRITE/DELETE/REPLACE ops) and apply it to an in-browser repo.\n- Provide simulated checks: structure, lint heuristics, and tests.\n- Show a run log and a progress chart for the agent run.\n\n## Acceptance criteria\n- A user can start from an example spec, generate plan, compose patch, apply patch, and see checks.\n- Exported snapshot can be imported back to fully restore state.\n- Keyboard shortcut Ctrl/Command + Enter runs the pipeline.\n`;
+    ui.specInput.value = ex;
+    state.spec = ex;
+    toast('Example loaded', 'Now generate plan, compose patch, and apply.', 'good');
+    renderSpecAnalysis();
+    updateShareSnippet();
+  }
+
+  function autoTighten(){
+    const s = state.spec.trim();
+    if(!s){ toast('Nothing to tighten', 'Write a spec first.', 'bad'); return; }
+
+    const a = analyzeSpec(s);
+    const lines = s.split('\n');
+
+    // Add a constraints section if missing
+    let out = s;
+    if(!/##\s*Constraints/i.test(s)){
+      out += `\n\n## Constraints\n- Must run offline: no network calls.\n- Must remain deterministic when enabled.\n- Must keep patch operations safe (size caps, guardrails).\n`;
+    }
+
+    if(!/##\s*Acceptance/i.test(s) && !/Acceptance criteria/i.test(s)){
+      out += `\n\n## Acceptance criteria\n- The full pipeline (spec -> plan -> patch -> apply -> checks) works end to end.\n- Export/import snapshot restores spec, plan, patch, and repo.\n- App is responsive on mobile.\n`;
+    }
+
+    // Replace vague words with more measurable wording
+    const replacements = [
+      ['simple', 'minimal in UI + deterministic in behavior'],
+      ['fast', 'under 50ms for typical inputs'],
+      ['robust', 'handles empty and long inputs without errors'],
+      ['intuitive', 'clear labels and a single primary action'],
+      ['clean', 'consistent spacing + readable typography']
+    ];
+    for(const [from,to] of replacements){
+      out = out.replace(new RegExp(`\\b${from}\\b`, 'gi'), to);
+    }
+
+    ui.specInput.value = out;
+    state.spec = out;
+
+    toast('Spec tightened', a.hints.length ? 'Added missing sections and removed vague terms.' : 'Refined wording and added measurable targets.', 'good');
+    renderSpecAnalysis();
+    updateShareSnippet();
+  }
+
+  // ------------------------- Export / Import snapshots -------------------------
+  function exportSnapshot(){
+    const snap = {
+      schema: 'codex-toolchain-studio@1',
+      created_at: new Date().toISOString(),
+      state: {
+        stage: state.stage,
+        deterministic: state.deterministic,
+        safetyRails: state.safetyRails,
+        granularPlan: state.granularPlan,
+        strictness: state.strictness,
+        assignee: state.assignee,
+        spec: state.spec,
+        checklist: state.checklist,
+        plan: state.plan,
+        patch: ui.patchText.value,
+        repo: state.repo,
+        sim: state.sim,
+        run: state.run
+      }
+    };
+
+    const blob = new Blob([JSON.stringify(snap, null, 2)], { type:'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'codex-toolchain-snapshot.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+
+    toast('Exported', 'Snapshot downloaded.', 'good');
+  }
+
+  function importSnapshotFile(file){
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const json = JSON.parse(reader.result);
+        if(!json || !json.state) throw new Error('Invalid snapshot');
+        const st = json.state;
+
+        state.stage = st.stage || 'spec';
+        state.deterministic = !!st.deterministic;
+        state.safetyRails = !!st.safetyRails;
+        state.granularPlan = !!st.granularPlan;
+        state.strictness = clamp(st.strictness ?? 65, 0, 100);
+        state.assignee = st.assignee || 'codex';
+        state.spec = st.spec || '';
+        state.checklist = st.checklist || '';
+        state.plan = Array.isArray(st.plan) ? st.plan : [];
+        state.patch = st.patch || '';
+        state.repo = st.repo && typeof st.repo==='object' ? st.repo : defaultRepo();
+        state.sim = st.sim || state.sim;
+        state.run = st.run || state.run;
+
+        // reflect UI
+        ui.tglDeterministic.checked = state.deterministic;
+        ui.tglSafety.checked = state.safetyRails;
+        ui.tglGranular.checked = state.granularPlan;
+        ui.rngStrict.value = String(state.strictness);
+        ui.selAssignee.value = state.assignee;
+        ui.specInput.value = state.spec;
+        ui.checklist.value = state.checklist;
+        ui.patchText.value = state.patch;
+        ui.rngConf.value = String(state.sim.confidence);
+        ui.rngCtx.value = String(state.sim.context);
+        ui.rngRef.value = String(state.sim.refactor);
+        ui.rngTestDisc.value = String(state.sim.testDiscipline);
+
+        refreshRepoSelect();
+        renderPlan();
+        renderSpecAnalysis();
+        renderChecks();
+
+        toast('Imported', 'Snapshot loaded.', 'good');
+        updateShareSnippet();
+      } catch(err){
+        toast('Import failed', err.message || 'Invalid file', 'bad');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // ------------------------- Share snippets -------------------------
+  function updateShareSnippet(){
+    const obj = {
+      trend: 'Astral to join OpenAI (Codex)',
+      quality: Math.round(state.metrics.quality*100),
+      risk: Math.round(state.metrics.risk*100),
+      pass: Math.round(state.metrics.passProb*100),
+      strictness: state.strictness,
+      rails: state.safetyRails,
+      planSteps: state.plan.length,
+      patchLines: (ui.patchText.value||'').split('\n').length,
+      repoFiles: Object.keys(state.repo).length
+    };
+    ui.shareSnippet.textContent = `Share snippet: ${JSON.stringify(obj)}`;
+  }
+
+  async function copyText(text){
+    try{
+      await navigator.clipboard.writeText(text);
+      toast('Copied', 'Copied to clipboard.', 'good');
+    } catch(err){
+      toast('Copy failed', 'Clipboard permission denied in this context.', 'bad');
+    }
+  }
+
+  function copyShareSnippet(){
+    copyText(ui.shareSnippet.textContent);
+  }
+
+  function copySummary(){
+    const summary = [
+      'Codex Toolchain Studio summary',
+      `Quality: ${Math.round(state.metrics.quality*100)}%`,
+      `Risk: ${Math.round(state.metrics.risk*100)}%`,
+      `Predicted pass: ${Math.round(state.metrics.passProb*100)}%`,
+      `Plan steps: ${state.plan.length}`,
+      `Patch lines: ${(ui.patchText.value||'').split('\n').length}`,
+      `Repo files: ${Object.keys(state.repo).length}`
+    ].join('\n');
+    copyText(summary);
+  }
+
+  // ------------------------- Builder helpers (repo contents) -------------------------
+  function buildRepoReadme(spec){
+    const lines = [];
+    lines.push('# Tiny Demo Repo');
+    lines.push('');
+    lines.push('This repo exists inside Codex Toolchain Studio (a local simulation).');
+    lines.push('');
+    lines.push('## Spec excerpt');
+    lines.push('');
+    const ex = (spec||'').trim().split('\n').slice(0,12);
+    lines.push('```');
+    lines.push(...ex);
+    lines.push('```');
+    lines.push('');
+    lines.push('## Notes');
+    lines.push('- This is not a real build system; checks are simulated.');
+    lines.push('- Use export/import to share full state.');
+    return lines.join('\n');
+  }
+
+  function buildCoreModule(strict){
+    return `// core.js\n// Local heuristics for analyzing specs and scoring a simulated agent run.\n\nexport function analyze(spec){\n  const text = String(spec||'');\n  const wc = text.trim().split(/\\s+/).filter(Boolean).length;\n  const hasAcceptance = /acceptance|definition of done|checklist/i.test(text);\n  const hasConstraints = /constraints|must not|do not|never|offline|no network/i.test(text);\n  const vague = (text.toLowerCase().match(/\\b(simple|easy|fast|robust|nice|clean|modern|should|maybe|etc)\\b/g) || []).length;\n\n  const clarity = clamp01(0.25 + (hasConstraints?0.30:0) + (hasAcceptance?0.25:0) + clamp01(wc/240)*0.20);\n  const testability = clamp01((hasAcceptance?0.70:0.18) + (hasConstraints?0.12:0));\n  const ambiguity = clamp01(0.20 + vague/10 + (wc<60?0.25:0) - (hasAcceptance?0.12:0));\n  const scope = clamp01(0.35 + clamp01(wc/200)*0.40 + (text.includes('##')?0.25:0));\n\n  return { wc, clarity, testability, ambiguity, scope };\n}\n\nexport function scoreRun(analysis, sim, opts){\n  const q = clamp01(analysis.clarity*0.45 + analysis.testability*0.35 + (1-analysis.ambiguity)*0.20);\n  const r = clamp01(analysis.ambiguity*0.55 + (1-analysis.testability)*0.25 + (analysis.scope>0.85?0.20:0));\n\n  const conf = clamp01((sim.confidence||0)/100);\n  const ctx = clamp01((sim.context||0)/100);\n  const ref = clamp01((sim.refactor||0)/100);\n  const td = clamp01((sim.testDiscipline||0)/100);\n\n  let pass = 0.22 + 0.45*q + 0.15*conf + 0.12*ctx + 0.16*td;\n  let risk = 0.16 + 0.54*r + 0.20*ref + 0.10*(1-ctx);\n\n  if(opts && opts.safety){ pass += 0.08; risk -= 0.10; }\n  const strict = clamp01((opts && opts.strict!=null ? opts.strict : ${strict})/100);\n  pass += 0.05*strict;\n  risk -= 0.05*strict;\n\n  pass = clamp(pass, 0.02, 0.98);\n  risk = clamp(risk, 0.02, 0.98);\n  const rework = clamp01(risk*0.65 + (1-pass)*0.35);\n\n  return { q, r, pass, risk, rework };\n}\n\nfunction clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }\nfunction clamp01(v){ return clamp(v,0,1); }\n`;
+  }
+
+  function buildUiModule(){
+    return `// ui.js\n// Minimal UI mount function (for the repo simulation).\n\nexport function mountUI(api){\n  // This module is only used inside the simulated repo.\n  // In a real environment this would mount DOM elements and bind events.\n  return api;\n}\n`;
+  }
+
+  function buildSnapshotModule(){
+    return `// snapshot.js\n// Snapshot helpers (repo-level).\n\nexport function exportSnapshot(payload){\n  return JSON.stringify(payload, null, 2);\n}\n\nexport function importSnapshot(text){\n  return JSON.parse(text);\n}\n`;
+  }
+
+  function buildCoreTests(){
+    return `import { analyze, scoreRun } from './core.js';\n\nexport function runTests(){\n  const a = analyze('## Constraints\\n- Must run offline\\n\\n## Acceptance criteria\\n- Checklist');\n  if(a.clarity < 0.4) throw new Error('clarity too low');\n  const out = scoreRun(a, {confidence:70, context:60, refactor:20, testDiscipline:80}, {safety:true, strict:70});\n  if(out.pass <= 0 || out.pass >= 1) throw new Error('pass out of range');\n  return true;\n}\n`;
+  }
+
+  // ------------------------- Tabs -------------------------
+  function setStage(tab){
+    state.stage = tab;
+    // views
+    $('#viewSpec').style.display = tab==='spec' ? '' : 'none';
+    $('#viewPlan').style.display = tab==='plan' ? '' : 'none';
+    $('#viewPatch').style.display = tab==='patch' ? '' : 'none';
+    $('#viewRepo').style.display = tab==='repo' ? '' : 'none';
+
+    $$('.tab', ui.tabs).forEach(t => t.classList.toggle('active', t.getAttribute('data-tab')===tab));
+
+    ui.badgeStage.textContent = `Stage: ${tab.charAt(0).toUpperCase()+tab.slice(1)}`;
+
+    updateShareSnippet();
+  }
+
+  ui.tabs.addEventListener('click', (e)=>{
+    const tab = e.target.closest('.tab');
+    if(!tab) return;
+    setStage(tab.getAttribute('data-tab'));
+  });
+
+  // ------------------------- Orchestrated "Run pipeline" -------------------------
+  function runPipeline(){
+    if(!state.spec.trim()){
+      toast('Spec required', 'Load an example or write your own spec.', 'bad');
+      setStage('spec');
+      ui.specInput.focus();
+      return;
+    }
+
+    // Ensure analysis current
+    renderSpecAnalysis();
+
+    if(!state.plan.length){
+      setStage('plan');
+      generatePlan();
+    }
+
+    if(!ui.patchText.value.trim()){
+      setStage('patch');
+      composePatch();
+    }
+
+    // Apply patch to repo
+    setStage('repo');
+    applyPatch();
+  }
+
+  // ------------------------- About / Hotkeys -------------------------
+  function showAbout(){
+    openModal('About Codex Toolchain Studio', `
+      <div class="kv">
+        <div class="k">What this is</div>
+        <div class="v">A local, interactive simulation of an AI coding workflow: spec to plan to patch, with a tiny in-browser repo and checks.</div>
+        <div class="k">Why today</div>
+        <div class="v">Inspired by Astral entering an agreement to join OpenAI as part of the Codex team, exploring how tooling and agent workflows intersect.</div>
+        <div class="k">Privacy</div>
+        <div class="v">No network calls. Everything runs in your browser.</div>
+        <div class="k">How to use</div>
+        <div class="v">Load example spec, generate plan, compose patch, apply patch, run checks. Export snapshot to share.</div>
+      </div>
+      <div class="hr"></div>
+      <div class="mini">
+        Tip: Toggle safety rails and strictness to see how predicted pass rate changes.
+      </div>
+    `);
+  }
+
+  function showHotkeys(){
+    openModal('Keyboard shortcuts', `
+      <div class="kv">
+        <div class="k"><span class="kbd">Ctrl/Command</span> + <span class="kbd">Enter</span></div>
+        <div class="v">Run pipeline</div>
+        <div class="k"><span class="kbd">Ctrl/Command</span> + <span class="kbd">K</span></div>
+        <div class="v">Open hotkeys</div>
+        <div class="k"><span class="kbd">Esc</span></div>
+        <div class="v">Close modal</div>
+      </div>
+    `);
+  }
+
+  // ------------------------- Wire events -------------------------
+  ui.btnAbout.addEventListener('click', showAbout);
+  ui.btnHotkeys.addEventListener('click', showHotkeys);
+
+  ui.btnSeed.addEventListener('click', loadExample);
+  ui.btnTighten.addEventListener('click', autoTighten);
+  ui.btnChecklist.addEventListener('click', generateChecklistFromSpec);
+
+  ui.specInput.addEventListener('input', ()=>{
+    state.spec = ui.specInput.value;
+    // Keep plan if spec changes? We keep but warn.
+    renderSpecAnalysis();
+  });
+
+  ui.tglSafety.addEventListener('change', ()=>{ state.safetyRails = ui.tglSafety.checked; renderSpecAnalysis(); });
+  ui.tglGranular.addEventListener('change', ()=>{ state.granularPlan = ui.tglGranular.checked; renderSpecAnalysis(); });
+  ui.tglDeterministic.addEventListener('change', ()=>{ state.deterministic = ui.tglDeterministic.checked; toast('Determinism', state.deterministic?'On':'Off', 'info'); renderSpecAnalysis(); });
+
+  ui.rngStrict.addEventListener('input', ()=>{ state.strictness = parseInt(ui.rngStrict.value,10); renderSpecAnalysis(); });
+  ui.selAssignee.addEventListener('change', ()=>{ state.assignee = ui.selAssignee.value; updateShareSnippet(); });
+
+  ui.btnPlan.addEventListener('click', generatePlan);
+  ui.btnOptimize.addEventListener('click', optimizePlan);
+
+  ui.checklist.addEventListener('input', ()=>{ state.checklist = ui.checklist.value; renderSpecAnalysis(); });
+
+  ui.btnCompose.addEventListener('click', composePatch);
+  ui.btnApply.addEventListener('click', applyPatch);
+  ui.btnResetRepo.addEventListener('click', ()=>{ state.repo = defaultRepo(); refreshRepoSelect(); renderChecks(); toast('Repo reset','Back to default files.','good'); updateShareSnippet(); });
+
+  ui.selFile.addEventListener('change', ()=>{
+    const p = ui.selFile.value;
+    state.selectedFile = p;
+    ui.fileEditor.value = state.repo[p] || '';
+  });
+
+  ui.btnSaveFile.addEventListener('click', saveCurrentFile);
+  ui.btnNewFile.addEventListener('click', newFile);
+  ui.btnDeleteFile.addEventListener('click', deleteFile);
+  ui.btnDownload.addEventListener('click', downloadRepo);
+
+  ui.btnRunTests.addEventListener('click', ()=>{
+    const t = runRepoTests();
+    toast('Tests', t.msg, t.ok ? 'good' : 'bad');
+    appendLog(`[tests] ${t.ok?'PASS':'FAIL'}: ${t.msg}`);
+    renderChecks();
+  });
+
+  ui.btnLint.addEventListener('click', ()=>{
+    const l = lintRepo();
+    if(!l.length){ toast('Lint','No issues found.','good'); appendLog('[lint] PASS'); }
+    else { toast('Lint', `${l.length} issue(s) found.`, 'bad'); appendLog('[lint] FAIL: ' + l.map(x=>`${x.file}:${x.msg}`).join(' | ')); }
+    renderChecks();
+  });
+
+  ui.btnRun.addEventListener('click', runPipeline);
+
+  ui.btnResetAll.addEventListener('click', ()=>{
+    if(!confirm('Reset everything?')) return;
+    state.stage='spec';
+    state.spec='';
+    state.checklist='';
+    state.plan=[];
+    state.patch='';
+    state.repo = defaultRepo();
+    state.selectedFile=null;
+    state.run.log=[];
+    ui.specInput.value='';
+    ui.checklist.value='';
+    ui.patchText.value='';
+    refreshRepoSelect();
+    renderPlan();
+    renderChecks();
+    renderSpecAnalysis();
+    setStage('spec');
+    toast('Reset','All state cleared.','good');
+    updateShareSnippet();
+  });
+
+  // Simulator sliders
+  ui.rngConf.addEventListener('input', ()=>{ state.sim.confidence=parseInt(ui.rngConf.value,10); renderRightSideKpis(); renderRiskLedger(); });
+  ui.rngCtx.addEventListener('input', ()=>{ state.sim.context=parseInt(ui.rngCtx.value,10); renderRightSideKpis(); renderRiskLedger(); });
+  ui.rngRef.addEventListener('input', ()=>{ state.sim.refactor=parseInt(ui.rngRef.value,10); renderRightSideKpis(); renderRiskLedger(); });
+  ui.rngTestDisc.addEventListener('input', ()=>{ state.sim.testDiscipline=parseInt(ui.rngTestDisc.value,10); renderRightSideKpis(); renderRiskLedger(); });
+
+  // Presets
+  $$('button[data-preset]').forEach(btn => {
+    btn.addEventListener('click', ()=>{
+      const p = btn.getAttribute('data-preset');
+      const presets = {
+        fast: { confidence:72, context:38, refactor:70, testDiscipline:28 },
+        balanced: { confidence:62, context:55, refactor:38, testDiscipline:58 },
+        careful: { confidence:58, context:68, refactor:18, testDiscipline:78 },
+        audited: { confidence:52, context:76, refactor:10, testDiscipline:90 },
+      };
+      const v = presets[p] || presets.balanced;
+      state.sim = {...state.sim, ...v};
+      ui.rngConf.value = String(state.sim.confidence);
+      ui.rngCtx.value = String(state.sim.context);
+      ui.rngRef.value = String(state.sim.refactor);
+      ui.rngTestDisc.value = String(state.sim.testDiscipline);
+      toast('Preset applied', p, 'good');
+      renderRightSideKpis();
+      renderRiskLedger();
+    });
+  });
+
+  ui.btnExport.addEventListener('click', exportSnapshot);
+  ui.btnImport.addEventListener('click', ()=> ui.fileImport.click());
+  ui.fileImport.addEventListener('change', (e)=>{
+    const f = e.target.files && e.target.files[0];
+    if(f) importSnapshotFile(f);
+    ui.fileImport.value = '';
+  });
+
+  ui.btnCopyLink.addEventListener('click', copyShareSnippet);
+  ui.btnCopySummary.addEventListener('click', copySummary);
+
+  // Hotkeys
+  window.addEventListener('keydown', (e)=>{
+    const cmd = e.metaKey || e.ctrlKey;
+    if(e.key === 'Escape') closeModal();
+    if(cmd && e.key.toLowerCase()==='k'){
+      e.preventDefault();
+      showHotkeys();
+    }
+    if(cmd && e.key === 'Enter'){
+      e.preventDefault();
+      runPipeline();
+    }
+  });
+
+  // Initial load
+  function init(){
+    state.repo = defaultRepo();
+    refreshRepoSelect();
+    renderPlan();
+    renderChecks();
+    renderSpecAnalysis();
+    setStage('spec');
+    updateShareSnippet();
+
+    // friendly boot log
+    appendLog('[boot] Codex Toolchain Studio ready');
+    appendLog('[boot] tip: Load example spec to start');
+
+    // resize spark canvases after layout
+    setTimeout(()=>{
+      renderSpecAnalysis();
+      drawSpark(ui.sparkRun, new Array(24).fill(0).map((_,i)=>i/23));
+    }, 50);
+  }
+
+  init();
+
+})();
+</script>
+</body>
+</html>
